@@ -12,6 +12,8 @@
 #include <hardware/clocks.h>
 #include <hardware/uart.h>
 
+#include <pico/sync.h>
+
 const int direction = DIRECTION_GPIO;
 const int step = STEP_GPIO;
 const int enable = ENABLE_GPIO;
@@ -37,6 +39,8 @@ const uint8_t preamble = 0x05;
 
 uint8_t tmc2209crc_accumulate(uint8_t payload, uint8_t crc);
 
+semaphore_t stepper_step_sem;
+
 void init_uart_hw() {
     uart_init(uart1, global_baudrate);
 
@@ -47,6 +51,17 @@ void init_uart_hw() {
 void stepper_step_irq_handler() {
     printf("** stepper step irq\n");
     pio_interrupt_clear(pio0, 0);
+    sem_release(&stepper_step_sem);
+}
+
+void stepper_diag_irq_handler() {
+    disable_motor();
+    printf("** stepper diag irq\n");
+    pio_sm_restart(pio0, 0);
+    pio_sm_restart(pio0, 1);
+
+    enable_motor();
+    sem_release(&stepper_step_sem);
 }
 
 void init_steps_pio() {
@@ -63,7 +78,6 @@ void init_steps_pio() {
     irq_set_enabled(pio_get_irq_num(pio, 0), true);
 
     pio_sm_init(pio, sm, program_offset, &c);
-    pio_gpio_init(pio, step);
     pio_sm_set_enabled(pio, sm, true);
 }
 
@@ -78,12 +92,14 @@ void init_pulse_length_pio() {
     sm_config_set_sideset_pins(&c, 0);
     pio_sm_set_consecutive_pindirs(pio, sm, step, 1, true);
     sm_config_set_out_special(&c, true, false, false);
+    pio_gpio_init(pio, step);
 
     pio_sm_init(pio, sm, program_offset, &c);
     pio_sm_set_enabled(pio, sm, true);
 }
 
 void complete_init_stepper() {
+    sem_init(&stepper_step_sem, 0, 1);
     gpio_init(direction);
     gpio_set_dir(direction, GPIO_OUT);
     gpio_put(direction, true);
@@ -93,6 +109,8 @@ void complete_init_stepper() {
 
     gpio_init(diag);
     gpio_set_dir(diag, GPIO_IN);
+
+    gpio_set_irq_enabled_with_callback(diag, GPIO_IRQ_EDGE_RISE, true, &stepper_diag_irq_handler);
 
     gpio_init(ms1);
     gpio_set_dir(ms1, GPIO_OUT);
@@ -127,11 +145,21 @@ void step_motor() {
 }
 
 void step_pio(size_t steps) {
+
     pio_sm_put_blocking(pio0, 1, 2);
     pio_sm_put_blocking(pio0, 0, steps * micro_steps);
-    while (!pio_interrupt_get(pio0, 0)) {
-        tight_loop_contents();
+
+    #if 0
+    while (!sem_try_acquire(&stepper_step_sem)) {
+        uint32_t reg;
+        read_register(SG_RESULT, &reg);
+        printf("SG_RESULT: %x\n", reg);
     }
+    #else
+    sem_acquire_blocking(&stepper_step_sem);
+    #endif
+
+
 }
 
 void rotate(bool dir) {
@@ -143,7 +171,7 @@ void rotate(bool dir) {
         }
     }
 #else
-    step_pio(200);
+    step_pio(4000);
 #endif
 }
 
@@ -227,7 +255,7 @@ uint8_t uart_tmc2209_get_byte() {
 
 bool read_register(uint8_t reg, uint32_t* value) {
 
-    uint8_t wire_address = reg & 0x7;
+    uint8_t wire_address = reg & 0x7f;
     uint8_t message[4] = { preamble, 0x00, wire_address ,0 };
 
     for (size_t m = 0; m < 3; m++) {
@@ -253,7 +281,7 @@ bool read_register(uint8_t reg, uint32_t* value) {
 
 void write_register(uint8_t reg, uint32_t value) {
 
-    uint8_t wire_address = reg & 0x7;
+    uint8_t wire_address = reg & 0x7f;
     uint8_t message[8] = { preamble, 0x00, wire_address | 0x80
                          , (value & 0xff000000) >> 24
                          , (value & 0x00ff0000) >> 16
@@ -291,5 +319,33 @@ void assert_stepper_api() {
         assert((value & 0xff000000) == 0x21000000);
     } else {
         assert(!"read failure");
+    }
+}
+
+void read_gconf() {
+    uint32_t reg;
+    if (read_register(GCONF, &reg)) {
+        uint32_t gconf = reg & 0x3FF;
+        uint32_t i_scale_analog = (gconf & 0x01);
+        uint32_t internal_rsense = (gconf & 0x02) >> 1;
+        uint32_t en_SpreadCycle = (gconf & 0x04) >> 2; 
+        uint32_t shaft = (gconf & 0x08) >> 3;
+        uint32_t index_otpw = (gconf & 0x10) >> 4;
+        uint32_t index_step = (gconf & 0x20) >> 5;
+        uint32_t pdn_diable = (gconf & 0x40) >> 6;
+        uint32_t mstep_reg_select = (gconf & 0x80) >> 7;
+        uint32_t multistep_filt = (gconf & 0x100) >> 8;
+        uint32_t test_mode = (gconf & 0x200) >> 9;
+        printf("GCONF %x:\n", gconf);
+        printf("\tI_SCALE_ANALOG %x\n", i_scale_analog);
+        printf("\tINTERNAL_RSENSE %x\n", internal_rsense);
+        printf("\tEN_SPREADCYCLE %x\n", en_SpreadCycle);
+        printf("\tSHAFT %x\n", shaft);
+        printf("\tINDEX_OTPW %x\n", index_otpw);
+        printf("\tINDEX_STEP %x\n", index_step);
+        printf("\tPDN_DISABLE %x\n", pdn_diable);
+        printf("\tMSTEP_REG_SELECT %x\n", mstep_reg_select);
+        printf("\tMULTISTEP_FILT %x\n", multistep_filt);
+        printf("\tTEST_MODE %x\n", test_mode);
     }
 }

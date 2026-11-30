@@ -29,4 +29,7 @@ void write_register(uint8_t reg, uint32_t value);
 bool accounted_write(uint8_t reg, uint32_t value);
 void assert_stepper_api();
 
+void read_gconf();
+
+
 #endif
