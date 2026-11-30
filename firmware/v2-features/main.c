@@ -14,19 +14,6 @@ int main()
     assert_stepper_api();
 
     sleep_ms(10);
-    read_gconf();
-
-    uint32_t reg;
-    if (read_register(GCONF, &reg)) {
-        uint32_t gconf = reg & 0x3FF;
-        uint32_t pdn_diable = (gconf & 0x40) >> 6;
-        printf("GCONF %x, PDN_DISABLE %x\n", gconf, pdn_diable);
-
-        if (accounted_write(GCONF, gconf | 0x40)) {
-            printf("written GCONF\n");
-        }
-    }
-
 
     if (accounted_write(TCOOLTHRS, 0xfffff)) {
         printf("TCOOLTHRS: 0xfffff\n");
@@ -35,10 +22,7 @@ int main()
         printf("SGTHRS: 0x98\n");
     }
 
-
     read_gconf();
-
-
     printf("Init complete\n");
     
     enable_motor();
@@ -51,19 +35,6 @@ int main()
 
     disable_motor();
 
-
-    if (read_register(GCONF, &reg)) {
-        uint32_t gconf = reg & 0x3FF;
-        uint32_t pdn_diable = (gconf & 0x40) >> 6;
-        printf("GCONF %x, PDN_DISABLE %x\n", gconf, pdn_diable);
-
-        if (accounted_write(GCONF, gconf | 0x40)) {
-            printf("written GCONF\n");
-        }
-    }
-
-    if (accounted_write(TCOOLTHRS, 64)) {
-        printf("TCOOLTHRS: 3200\n");
-    }
+    printf("done!\n");
 
 }

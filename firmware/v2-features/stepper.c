@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <assert.h>
+#include <string.h>
 #include <pico/stdlib.h>
 
 #include "can_pico_2209.h"
@@ -49,14 +50,14 @@ void init_uart_hw() {
 }
 
 void stepper_step_irq_handler() {
-    printf("** stepper step irq\n");
+    printf("\r\n** stepper step irq\n");
     pio_interrupt_clear(pio0, 0);
     sem_release(&stepper_step_sem);
 }
 
 void stepper_diag_irq_handler() {
     disable_motor();
-    printf("** stepper diag irq\n");
+    printf("\r\n** stepper diag irq\n");
     pio_sm_restart(pio0, 0);
     pio_sm_restart(pio0, 1);
 
@@ -99,7 +100,7 @@ void init_pulse_length_pio() {
 }
 
 void complete_init_stepper() {
-    sem_init(&stepper_step_sem, 0, 1);
+    
     gpio_init(direction);
     gpio_set_dir(direction, GPIO_OUT);
     gpio_put(direction, true);
@@ -124,6 +125,18 @@ void complete_init_stepper() {
     init_pulse_length_pio();
 
     init_uart_hw();
+    bool uart_interface_configured = false;
+    struct GCONF gconf;
+    memset(&gconf, 0, sizeof(gconf));
+    gconf.I_scale_analog = 1;
+    gconf.pdn_disable = 1;
+    gconf.multistep_filt = 1;
+
+    uart_interface_configured = accounted_write(GCONF, *((uint32_t*)&gconf));
+    assert(uart_interface_configured);
+
+    sem_init(&stepper_step_sem, 0, 1);
+
 }
 
 void enable_motor() {
@@ -149,12 +162,13 @@ void step_pio(size_t steps) {
     pio_sm_put_blocking(pio0, 1, 2);
     pio_sm_put_blocking(pio0, 0, steps * micro_steps);
 
-    #if 0
+    #if 1
     while (!sem_try_acquire(&stepper_step_sem)) {
         uint32_t reg;
         read_register(SG_RESULT, &reg);
-        printf("SG_RESULT: %x\n", reg);
+        printf("\rSG_RESULT: %x", reg);
     }
+    printf("\n");
     #else
     sem_acquire_blocking(&stepper_step_sem);
     #endif
@@ -323,20 +337,19 @@ void assert_stepper_api() {
 }
 
 void read_gconf() {
-    uint32_t reg;
-    if (read_register(GCONF, &reg)) {
-        uint32_t gconf = reg & 0x3FF;
-        uint32_t i_scale_analog = (gconf & 0x01);
-        uint32_t internal_rsense = (gconf & 0x02) >> 1;
-        uint32_t en_SpreadCycle = (gconf & 0x04) >> 2; 
-        uint32_t shaft = (gconf & 0x08) >> 3;
-        uint32_t index_otpw = (gconf & 0x10) >> 4;
-        uint32_t index_step = (gconf & 0x20) >> 5;
-        uint32_t pdn_diable = (gconf & 0x40) >> 6;
-        uint32_t mstep_reg_select = (gconf & 0x80) >> 7;
-        uint32_t multistep_filt = (gconf & 0x100) >> 8;
-        uint32_t test_mode = (gconf & 0x200) >> 9;
-        printf("GCONF %x:\n", gconf);
+    struct GCONF gconf;
+    if (read_register(GCONF, ((uint32_t*)&gconf))) {
+        uint32_t i_scale_analog = gconf.I_scale_analog;
+        uint32_t internal_rsense = gconf.internal_Rsense;
+        uint32_t en_SpreadCycle = gconf.en_SpreadCycle; 
+        uint32_t shaft = gconf.shaft;
+        uint32_t index_otpw = gconf.index_otpw;
+        uint32_t index_step = gconf.index_step;
+        uint32_t pdn_diable = gconf.pdn_disable;
+        uint32_t mstep_reg_select = gconf.mstep_reg_select;
+        uint32_t multistep_filt = gconf.multistep_filt;
+        uint32_t test_mode = gconf.test_mode;
+        printf("GCONF %x:\n", *((uint32_t*)&gconf));
         printf("\tI_SCALE_ANALOG %x\n", i_scale_analog);
         printf("\tINTERNAL_RSENSE %x\n", internal_rsense);
         printf("\tEN_SPREADCYCLE %x\n", en_SpreadCycle);
