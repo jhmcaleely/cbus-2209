@@ -12,17 +12,17 @@
 #include <hardware/clocks.h>
 #include <hardware/uart.h>
 
-const int direction = DIRECTION_PIN;
-const int step = STEP_PIN;
-const int enable = ENABLE_PIN;
-const int idx = IDX_PIN;
-const int diag = DIAG_PIN;
+const int direction = DIRECTION_GPIO;
+const int step = STEP_GPIO;
+const int enable = ENABLE_GPIO;
+const int idx = IDX_GPIO;
+const int diag = DIAG_GPIO;
 
-const int uart_rx = UART_RX_PIN;
-const int uart_tx = UART_TX_PIN;
+const int uart_rx = UART_RX_GPIO;
+const int uart_tx = UART_TX_GPIO;
 
-const int ms1 = MS1_PIN;
-const int ms2 = MS2_PIN;
+const int ms1 = MS1_GPIO;
+const int ms2 = MS2_GPIO;
 
 int micro_steps = 8;
 
@@ -56,11 +56,7 @@ void init_steps_pio() {
     pio_sm_config c = steps_program_get_default_config(program_offset);
 
 
-    sm_config_set_set_pins(&c, step, 1);
-    sm_config_set_sideset_pins(&c, 0);
-    pio_sm_set_consecutive_pindirs(pio, sm, step, 1, true);
-    sm_config_set_clkdiv_int_frac(&c, 5000, 0);
-    sm_config_set_out_special(&c, true, false, false);
+    sm_config_set_clkdiv_int_frac(&c, 750, 0);
 
     irq_add_shared_handler(pio_get_irq_num(pio, 0), stepper_step_irq_handler, PICO_SHARED_IRQ_HANDLER_DEFAULT_ORDER_PRIORITY);
     pio_set_irqn_source_enabled(pio, 0, pis_interrupt0, true);
@@ -76,7 +72,13 @@ void init_pulse_length_pio() {
     uint sm = pio_claim_unused_sm(pio, true);
     program_offset = pio_add_program(pio, &pulse_length_program);
     pio_sm_config c = pulse_length_program_get_default_config(program_offset);
-    sm_config_set_clkdiv_int_frac(&c, 5000, 0);
+    sm_config_set_clkdiv_int_frac(&c, 750, 0);
+
+    sm_config_set_set_pins(&c, step, 1);
+    sm_config_set_sideset_pins(&c, 0);
+    pio_sm_set_consecutive_pindirs(pio, sm, step, 1, true);
+    sm_config_set_out_special(&c, true, false, false);
+
     pio_sm_init(pio, sm, program_offset, &c);
     pio_sm_set_enabled(pio, sm, true);
 }
@@ -125,6 +127,7 @@ void step_motor() {
 }
 
 void step_pio(size_t steps) {
+    pio_sm_put_blocking(pio0, 1, 2);
     pio_sm_put_blocking(pio0, 0, steps * micro_steps);
     while (!pio_interrupt_get(pio0, 0)) {
         tight_loop_contents();

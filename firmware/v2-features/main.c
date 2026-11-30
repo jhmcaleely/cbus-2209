@@ -17,9 +17,9 @@ int main()
     
     enable_motor();
 
-    gpio_put(LED_PIN, 1) ;
+    gpio_put(LED_GPIO, 1) ;
     rotate(away);
-    gpio_put(LED_PIN, 0) ;
+    gpio_put(LED_GPIO, 0) ;
     rotate(toward);
 
     disable_motor();
@@ -46,20 +46,4 @@ int main()
         printf("TCOOLTHRS: 3200\n");
     }
 
-
-    while (true) {
-        // prove comms continue to work each loop.
-        assert_stepper_api();
-
-        enable_motor();
-
-        gpio_put(LED_PIN, 1) ;
-        dance();
-
-        disable_motor();
-        gpio_put(LED_PIN, 0) ;
-
-
-        sleep_ms(1000);
-    }
 }

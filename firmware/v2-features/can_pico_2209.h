@@ -3,26 +3,26 @@
 
 #define SYSTEM_CLOCK_RATE  128000
 
-// GPIO pins
+// GPIO
 
 // CAN Transceiver
-#define CAN_TX_PIN           2
+#define CAN_TX_GPIO           2
 // CAN RX = CAN_TX+1
-#define TRANSCIEVER_SLNT_PIN 4
+#define TRANSCIEVER_SLNT_GPIO 4
 
 // Pico
-#define LED_PIN          25
+#define LED_GPIO             25
 
 // Stepper Motor
-#define DIRECTION_PIN    5
-#define STEP_PIN         6
-#define ENABLE_PIN       7
-#define IDX_PIN          8
-#define DIAG_PIN         9
-#define MS1_PIN          14
-#define MS2_PIN          15
-#define UART_RX_PIN      21
-#define UART_TX_PIN      20
+#define DIRECTION_GPIO        5
+#define STEP_GPIO             6
+#define ENABLE_GPIO           7
+#define IDX_GPIO              8
+#define DIAG_GPIO             9
+#define MS1_GPIO             14
+#define MS2_GPIO             15
+#define UART_RX_GPIO         21
+#define UART_TX_GPIO         20
 
 void init_can_pico_2209(void);
 
