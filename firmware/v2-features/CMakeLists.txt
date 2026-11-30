@@ -36,8 +36,12 @@ pico_sdk_init()
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(cbus-2209 
-                main.c
-                stepper.c )
+    main.c
+    can_pico_2209.c
+    can_pico_2209.h
+    stepper.c 
+    stepper.h
+    )
 
 pico_set_program_name(cbus-2209 "cbus-2209")
 pico_set_program_version(cbus-2209 "0.1")

@@ -1,10 +1,13 @@
 #ifndef stepper_h
 #define stepper_h
 
+#include <stdint.h>
+#include <stdbool.h>
+
 extern const bool away;
 extern const bool toward;
 
-void init_stepper();
+void complete_init_stepper();
 void enable_motor();
 void disable_motor();
 void dance();

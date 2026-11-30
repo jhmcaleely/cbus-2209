@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <pico/stdlib.h>
 
+#include "can_pico_2209.h"
 #include "stepper.h"
 #include <steps.pio.h>
 #include <pulse_length.pio.h>
@@ -11,18 +12,17 @@
 #include <hardware/clocks.h>
 #include <hardware/uart.h>
 
-const int direction = 5;
-const int step = 6;
-const int enable = 7;
-const int idx = 8;
-const int diag = 9;
-const int tmc2209uart = 10;
+const int direction = DIRECTION_PIN;
+const int step = STEP_PIN;
+const int enable = ENABLE_PIN;
+const int idx = IDX_PIN;
+const int diag = DIAG_PIN;
 
-const int uart_rx = 21;
-const int uart_tx = 20;
+const int uart_rx = UART_RX_PIN;
+const int uart_tx = UART_TX_PIN;
 
-const int ms1 = 14;
-const int ms2 = 15;
+const int ms1 = MS1_PIN;
+const int ms2 = MS2_PIN;
 
 int micro_steps = 8;
 
@@ -81,24 +81,16 @@ void init_pulse_length_pio() {
     pio_sm_set_enabled(pio, sm, true);
 }
 
-void init_stepper() {
+void complete_init_stepper() {
     gpio_init(direction);
     gpio_set_dir(direction, GPIO_OUT);
     gpio_put(direction, true);
-
-//    gpio_init(step);
-//    gpio_set_dir(step, GPIO_OUT);
-//    gpio_put(step, false);
 
     gpio_init(idx);
     gpio_set_dir(idx, GPIO_IN);
 
     gpio_init(diag);
     gpio_set_dir(diag, GPIO_IN);
-
-    gpio_init(enable);
-    gpio_set_dir(enable, GPIO_OUT);
-    gpio_put(enable, false);
 
     gpio_init(ms1);
     gpio_set_dir(ms1, GPIO_OUT);

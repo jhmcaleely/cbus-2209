@@ -1,35 +1,17 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
-#include "hardware/clocks.h"
 
+#include "can_pico_2209.h"
 #include "stepper.h"
 
-#define SYSTEM_CLOCK_RATE  128000
-
-//                             INTERFACE PARAMETERS
-//
-// GPIO pins
-#define CAN_TX           2
-#define LED_PIN          25
-#define TRANSCIEVER_SLNT 4
 
 int main()
 {
-    set_sys_clock_khz(SYSTEM_CLOCK_RATE, true);
+    init_can_pico_2209();
     stdio_init_all();
 
-    // Initialize LED
-    gpio_init(LED_PIN) ;
-    gpio_set_dir(LED_PIN, GPIO_OUT) ;
-    gpio_put(LED_PIN, 0) ;
-
-    // Power off CAN transciever (avoids transients on bus)
-    gpio_init(TRANSCIEVER_SLNT) ;
-    gpio_set_dir(TRANSCIEVER_SLNT, GPIO_OUT) ;
-    gpio_put(TRANSCIEVER_SLNT, 1) ;
-
-
-    init_stepper();
+    complete_init_stepper();
+    assert_stepper_api();
 
     printf("Init complete\n");
     
@@ -42,7 +24,6 @@ int main()
 
     disable_motor();
 
-    assert_stepper_api();
 
     uint32_t reg;
     if (read_register(GCONF, &reg)) {
