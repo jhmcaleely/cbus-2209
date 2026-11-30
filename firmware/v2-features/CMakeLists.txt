@@ -28,41 +28,41 @@ set(PICO_BOARD pico CACHE STRING "Board type")
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
-project(2209-playground C CXX ASM)
+project(cbus-2209 C CXX ASM)
 
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(2209-playground 
+add_executable(cbus-2209 
                 main.c
                 stepper.c )
 
-pico_set_program_name(2209-playground "2209-playground")
-pico_set_program_version(2209-playground "0.1")
+pico_set_program_name(cbus-2209 "cbus-2209")
+pico_set_program_version(cbus-2209 "0.1")
 
 # Generate PIO header
-pico_generate_pio_header(2209-playground ${CMAKE_CURRENT_LIST_DIR}/steps.pio)
-pico_generate_pio_header(2209-playground ${CMAKE_CURRENT_LIST_DIR}/pulse_length.pio)
+pico_generate_pio_header(cbus-2209 ${CMAKE_CURRENT_LIST_DIR}/steps.pio)
+pico_generate_pio_header(cbus-2209 ${CMAKE_CURRENT_LIST_DIR}/pulse_length.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(2209-playground 1)
-pico_enable_stdio_usb(2209-playground 0)
+pico_enable_stdio_uart(cbus-2209 1)
+pico_enable_stdio_usb(cbus-2209 0)
 
 # Add the standard library to the build
-target_link_libraries(2209-playground
+target_link_libraries(cbus-2209
         pico_stdlib)
 
 # Add the standard include files to the build
-target_include_directories(2209-playground PRIVATE
+target_include_directories(cbus-2209 PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
 
 # Add any user requested libraries
-target_link_libraries(2209-playground 
+target_link_libraries(cbus-2209 
         hardware_pio
         )
 
-pico_add_extra_outputs(2209-playground)
+pico_add_extra_outputs(cbus-2209)
 
