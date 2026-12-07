@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 extern const bool away;
 extern const bool toward;
@@ -13,15 +14,22 @@ void disable_motor();
 void dance();
 void move(bool dir, int distance, int delay);
 void step_motor();
-void rotate(bool direction);
+void rotate(bool direction, size_t steps);
+void accel_rotate(size_t steps);
+void travel_mm(bool direction, size_t mm);
+void home();
 
 enum TMC2209registers {
     GCONF = 0x00,
+    GSTAT = 0x01,
     IFCNT = 0x02,
+    OTP_READ = 0x05,
     IOIN = 0x06,
     TCOOLTHRS = 0x14,
     SGTHRS = 0x40,
     SG_RESULT = 0x41,
+    CHOPCONF = 0x6C,
+    DRV_STATUS = 0x6F,
 };
 
 struct GCONF {
@@ -38,12 +46,112 @@ struct GCONF {
     uint32_t : 22;
 };
 
+struct GSTAT {
+    uint32_t reset: 1;
+    uint32_t drv_err: 1;
+    uint32_t uv_cp: 1;
+    uint32_t : 29;
+};
+
+struct OTP_READ {
+    uint32_t otp_fclktrim: 5;
+    uint32_t otp_OTTRIM: 1;
+    uint32_t otp_internalRsense: 1;
+    uint32_t otp_tbl: 1;
+
+    uint32_t otp_pwm_grad: 4;
+    uint32_t otp_pwm_autograd: 1;
+    uint32_t otp_tpwmthrs: 3;
+    uint32_t otp_pwm_ofs: 1;
+    
+    uint32_t otp_pwm_reg: 1;
+    uint32_t otp_pwm_freq: 1;
+    uint32_t otp_iholddelay: 2;
+    uint32_t otp_ihold: 2;
+    uint32_t otp_en_SpreadCycle: 1;
+    uint32_t : 8;
+};
+
+struct OTP_READ_coolthrs {
+    uint32_t otp_fclktrim: 5;
+    uint32_t otp_OTTRIM: 1;
+    uint32_t otp_internalRsense: 1;
+    uint32_t otp_tbl: 1;
+
+    uint32_t chopconf_toff: 4;
+    uint32_t chopconf_hstrt: 3;
+    uint32_t chopconf_hend: 2;
+
+    uint32_t otp_pwm_reg: 1;
+    uint32_t otp_pwm_freq: 1;
+    uint32_t otp_iholddelay: 2;
+    uint32_t otp_ihold: 2;
+    uint32_t otp_en_SpreadCycle: 1;
+    uint32_t : 8;
+};
+    
+
+struct CHOPCONF {
+    uint32_t toff: 4;
+    uint32_t hstrt: 3;
+    uint32_t hend: 4;
+    uint32_t : 4;
+    uint32_t tbl: 2;
+    uint32_t vsense: 1;
+    uint32_t : 6;
+    uint32_t mres: 4;
+    uint32_t intpol: 1;
+    uint32_t dedge: 1;
+    uint32_t diss2g: 1;
+    uint32_t diss2vs: 1;
+};
+
+struct IOIN {
+    uint32_t enn: 1;
+    uint32_t : 1;
+    uint32_t ms1: 1;
+    uint32_t ms2: 1;
+    uint32_t diag: 1;
+    uint32_t : 1;
+    uint32_t pdn_uart: 1;
+    uint32_t step: 1;
+    uint32_t spread_en: 1;
+    uint32_t dir: 1;
+    uint32_t : 14;
+    uint32_t version: 8;
+};
+
+struct DRV_STATUS {
+    uint32_t otpw: 1;
+    uint32_t ot: 1;
+    uint32_t s2ga: 1;
+    uint32_t s2gb: 1;
+    uint32_t s2vsa: 1;
+    uint32_t s2vsb: 1;
+    uint32_t ola: 1;
+    uint32_t olb: 1;
+    uint32_t t120: 1;
+    uint32_t t143: 1;
+    uint32_t t150: 1;
+    uint32_t t157: 1;
+    uint32_t : 4;
+    uint32_t cs_actual: 5;
+    uint32_t : 3;
+    uint32_t : 6;
+    uint32_t stealth: 1;
+    uint32_t stst: 1;
+};
+
 bool read_register(uint8_t reg, uint32_t* value);
 void write_register(uint8_t reg, uint32_t value);
 bool accounted_write(uint8_t reg, uint32_t value);
-void assert_stepper_api();
+bool stepper_api_version();
 
 void read_gconf();
-
+void read_gstat();
+void read_chopconf();
+void read_ioin();
+void read_drv_status();
+void read_otp_read();
 
 #endif

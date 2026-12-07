@@ -56,6 +56,7 @@ pico_enable_stdio_usb(cbus-2209 0)
 
 # Add the standard library to the build
 target_link_libraries(cbus-2209
+        hardware_dma
         pico_stdlib)
 
 # Add the standard include files to the build

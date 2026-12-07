@@ -11,9 +11,7 @@ int main()
     stdio_init_all();
 
     complete_init_stepper();
-    assert_stepper_api();
-
-    sleep_ms(10);
+    assert(stepper_api_version());
 
     if (accounted_write(TCOOLTHRS, 0xfffff)) {
         printf("TCOOLTHRS: 0xfffff\n");
@@ -22,16 +20,24 @@ int main()
         printf("SGTHRS: 0x98\n");
     }
 
+    read_gstat();
+    write_register(GSTAT, 1);
+    read_gstat();
+
     read_gconf();
     printf("Init complete\n");
+
+    read_ioin();
+    read_chopconf();
+    read_drv_status();
+    read_otp_read();
     
     enable_motor();
 
-    gpio_put(LED_GPIO, 1) ;
-    rotate(away);
-    gpio_put(LED_GPIO, 0) ;
-    enable_motor();
-    rotate(toward);
+    home(0x98);
+
+//    travel_mm(away, 16);
+//    travel_mm(toward, 16);
 
     disable_motor();
 

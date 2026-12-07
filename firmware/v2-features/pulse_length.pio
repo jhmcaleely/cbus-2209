@@ -4,18 +4,18 @@
 pull block                  ; input the length of a pulse
 mov y, osr                  ; store it in Y
 
-outer:
-    wait 1 irq 1 side 0     ; wait in low state for a pulse
+wait 1 irq 1 side 0         ; wait in low state for a pulse
 
-    mov x, y                ; set up X as scratch counter
+mov x, y                    ; set up X as scratch counter
+
 pulse1:
     set pins, 1
     jmp x-- pulse1
 
 mov x, y
+
 pulse0:
     set pins, 0
     jmp x-- pulse0
 
-irq 3
-jmp outer
+irq 2
