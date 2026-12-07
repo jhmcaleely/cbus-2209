@@ -61,20 +61,11 @@ void stepper_step_irq_handler() {
 }
 
 void stepper_diag_irq_handler() {
-    disable_motor();
+    //disable_motor();
+    busy_wait_us_32(100);
     printf("\r\n** stepper diag irq\n");
-//    read_drv_status();
-    read_gstat();
-
-    struct GSTAT gstat;
-    gstat.reset = 1;
-    write_register(GSTAT, *((uint32_t*)&gstat));
-
-    read_ioin();
-    pio_sm_restart(pio0, 0);
-    pio_sm_restart(pio0, 1);
-
-    enable_motor();
+ //   read_ioin();
+    pio_sm_set_enabled(pio0, 0, false);
     sem_release(&stepper_step_sem);
 }
 
@@ -213,27 +204,38 @@ void step_motor() {
 
 void step_pio_speed(size_t steps, size_t speed) {
 
+    uint fifo_level = pio_sm_get_tx_fifo_level(pio0, 0);
+    printf("FIFO level: %u\n", fifo_level);
+
     pulse_length = speed;
     pio_sm_put_blocking(pio0, 0, steps * micro_steps);
 
-#if 1
+#if 0
     size_t counter = 0;
     uint32_t results[5];
     while (!sem_try_acquire(&stepper_step_sem)) {
         uint32_t reg;
         read_register(SG_RESULT, &reg);
         results[counter % 5] = reg;
-        busy_wait_us(1000);
-        counter++;
+
+
+        uint32_t tstep;
+        read_register(TSTEP, &tstep);
+        printf("TSTEP = %-3d\n", tstep);
+
 
         if (counter % 5 == 0) {
 //            printf("Last 5 SG_RESULT values: ");
 //            for (size_t i = 0; i < 5; i++) {
-//                printf("%-4x ", results[i]);
+//                printf("%-3d ", results[i]);
 //            }
-            printf("\n");
-            printf("Averaged sg_result = %x (current_threshold * 2 = %x)\n", (results[0] + results[1] + results[2] + results[3] + results[4]) / 5, current_threshold * 2);
+            size_t sum = results[0] + results[1] + results[2] + results[3] + results[4];
+            size_t average = sum / 5;
+            printf("Averaged sg_result = %-3d (current_threshold = %-3d)\n", average, current_threshold);
         }
+
+        busy_wait_us(1000);
+        counter++;
 
     }
     printf("\n");
@@ -361,7 +363,9 @@ void uart_tmc2209_put_byte(uint8_t byte, uint8_t* crc) {
     }
     uart_putc_raw(uart1, byte);
     uint8_t loop = uart_getc(uart1);
-    assert(byte == loop);
+    if (byte != loop) {
+        printf("UART loopback error: sent 0x%02x, received 0x%02x\n", byte, loop);
+    }
 }
 
 uint8_t uart_tmc2209_get_byte() {
@@ -568,10 +572,28 @@ void read_gstat() {
     }
 }
 
+void reset_stepper_pio() {
+    pio_sm_set_enabled(pio0, 0, false);
+
+    pio_sm_clear_fifos(pio0, 0);
+    pio_sm_restart(pio0, 0);
+    pio_sm_exec(pio0, 0, pio_encode_jmp(0));
+    pio_sm_set_enabled(pio0, 0, true);
+}
+
 void home(size_t threshold) {
 
-    printf("Homing with threshold: %x\n", threshold);
-    write_register(SGTHRS, threshold / 2);
+
+    write_register(TPWMTHRS, 10);
+    printf("Set TPWMTHRS to 10\n");
+
+    write_register(TCOOLTHRS, 110);
+    printf("Set TCOOLTHRS to 110\n");
+
+    printf("Homing with threshold: %d\n", threshold);
+    uint8_t sgthrs = threshold / 2;
+    printf("Setting SGTHRS to %d\n", sgthrs);
+    write_register(SGTHRS, sgthrs);
     current_threshold = threshold;
 
     dma_channel_start(0);
@@ -579,6 +601,13 @@ void home(size_t threshold) {
 
     step_pio_speed(85 * steps_per_mm, 8);
 
+    reset_stepper_pio();
+
+    sleep_ms(10);
+
     gpio_put(direction, toward);
+
+    enable_motor();
+
     step_pio_speed(5 * steps_per_mm, 20);
 }

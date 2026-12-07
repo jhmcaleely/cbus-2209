@@ -7,18 +7,14 @@
 
 int main()
 {
+    sleep_ms(100);
     init_can_pico_2209();
     stdio_init_all();
 
+    sleep_ms(100);
+
     complete_init_stepper();
     assert(stepper_api_version());
-
-    if (accounted_write(TCOOLTHRS, 0xfffff)) {
-        printf("TCOOLTHRS: 0xfffff\n");
-    }
-    if (accounted_write(SGTHRS, 0x98)) {
-        printf("SGTHRS: 0x98\n");
-    }
 
     read_gstat();
     write_register(GSTAT, 1);
@@ -27,6 +23,8 @@ int main()
     read_gconf();
     printf("Init complete\n");
 
+    write_register(SGTHRS, 10);
+
     read_ioin();
     read_chopconf();
     read_drv_status();
@@ -34,10 +32,17 @@ int main()
     
     enable_motor();
 
-    home(0x98);
+    home(170);
 
-//    travel_mm(away, 16);
-//    travel_mm(toward, 16);
+    write_register(SGTHRS, 10);
+
+    sleep_ms(2000);
+
+    travel_mm(toward, 40);
+
+    sleep_ms(1000);
+
+    travel_mm(away, 40);
 
     disable_motor();
 

@@ -17,19 +17,38 @@ void step_motor();
 void rotate(bool direction, size_t steps);
 void accel_rotate(size_t steps);
 void travel_mm(bool direction, size_t mm);
-void home();
+void home(size_t current_threshold);
+void reset_stepper_pio();
 
 enum TMC2209registers {
     GCONF = 0x00,
     GSTAT = 0x01,
     IFCNT = 0x02,
+    NODECONF = 0x03,
+    OTP_PROG = 0x04,
     OTP_READ = 0x05,
     IOIN = 0x06,
+    FACTORY_CONF = 0x07,
+
+    IHOLD_IRUN = 0x10,
+    TPOWERDOWN = 0x11,
+    TSTEP = 0x12,
+    TPWMTHRS = 0x13,
+    VACTUAL = 0x22,
+
     TCOOLTHRS = 0x14,
     SGTHRS = 0x40,
     SG_RESULT = 0x41,
+    COOLCONF = 0x42,
+
+    MSCNT = 0x6A,
+    MSCURACT = 0x6B,
+
     CHOPCONF = 0x6C,
     DRV_STATUS = 0x6F,
+    PWMCONF = 0x70,
+    PWM_SCALE = 0x71,
+    PWM_AUTO = 0x72
 };
 
 struct GCONF {
