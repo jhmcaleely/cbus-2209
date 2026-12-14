@@ -7,7 +7,6 @@
 
 int main()
 {
-    sleep_ms(100);
     init_can_pico_2209();
     stdio_init_all();
 
@@ -42,7 +41,7 @@ int main()
 
     sleep_ms(1000);
 
-    travel_mm(away, 40);
+    travel_mm(away, 20);
 
     disable_motor();
 
