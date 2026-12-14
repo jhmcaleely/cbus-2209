@@ -118,7 +118,7 @@ static PT_THREAD (protothread_send(struct pt *pt))
   PT_END(pt);
 }
 // Thread runs on core 0
-static PT_THREAD (protothread_watchdog(struct pt *pt))
+PT_THREAD (protothread_watchdog(struct pt *pt))
 {
     PT_BEGIN(pt);
 
@@ -131,55 +131,4 @@ static PT_THREAD (protothread_watchdog(struct pt *pt))
         watchdog_update();
       } 
   PT_END(pt);
-}
-
-
-
-//                             MAIN FOR CORES 0 AND 1
-//
-// Main for core 1
-void core1_main() {
-    // CAN transmitter will run on core 1
-    setupCANTX(tx_handler) ;
-    // Add the send thread
-    pt_add_thread(protothread_send) ;
-    // Start the threader
-    pt_schedule_start ;
-}
-// Main for core 0
-int main() {
-    // request system clock to 128MHz (divides evenly to 125K baud) ((128000/32)/32=125)
-    set_sys_clock_khz(SYSTEM_CLOCK_RATE, true) ;
-
-    // Initialize stdio
-    stdio_init_all();
-
-    if (watchdog_caused_reboot()) {
-        printf("Rebooted by Watchdog!\n");
-    } else {
-        printf("Clean boot\n");
-    }
-
-    // Print greeting
-    printf("System starting up\n\n") ;
-
-    init_stepper() ;
-    assert_stepper_api() ;
-    disable_motor() ;
-
-    // Initialize LED
-    gpio_init(LED_PIN) ;
-    gpio_set_dir(LED_PIN, GPIO_OUT) ;
-    gpio_put(LED_PIN, 0) ;
-
-    // start core 1 threads
- //   multicore_reset_core1();
-    multicore_launch_core1(&core1_main);
-
-    // Setup the CAN receiver on core 0
-    setupCANRX(rx_handler) ;
-
-    // Add thread to scheduler, and start it
-    pt_add_thread(protothread_watchdog) ;
-    pt_schedule_start ;
 }

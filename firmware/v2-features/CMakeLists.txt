@@ -39,8 +39,14 @@ add_executable(cbus-2209
     main.c
     can_pico_2209.c
     can_pico_2209.h
+    pt_cornell_rp2040_v1_4.h
+    can_parameters.h
+    can_driver.h
+    can_demo.c
     stepper.c 
     stepper.h
+    pt.c
+    pt.h
     )
 
 pico_set_program_name(cbus-2209 "cbus-2209")
@@ -49,6 +55,7 @@ pico_set_program_version(cbus-2209 "0.1")
 # Generate PIO header
 pico_generate_pio_header(cbus-2209 ${CMAKE_CURRENT_LIST_DIR}/steps.pio)
 pico_generate_pio_header(cbus-2209 ${CMAKE_CURRENT_LIST_DIR}/pulse_length.pio)
+pico_generate_pio_header(cbus-2209 ${CMAKE_CURRENT_LIST_DIR}/can.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(cbus-2209 1)

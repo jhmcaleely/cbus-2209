@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include <string.h>
 #include "pico/stdlib.h"
+#include "hardware/watchdog.h"
 
 #include "can_pico_2209.h"
 #include "stepper.h"
-
+#include "can_demo.h"
 
 int main()
 {
@@ -21,6 +23,16 @@ int main()
 
     read_gconf();
     printf("Init complete\n");
+
+    // Setup the CAN receiver on core 0
+    setupCANRX(rx_handler) ;
+
+    // Add thread to scheduler, and start it
+    pt_add(protothread_watchdog) ;
+
+    PT_INIT(&pt_sched) ;
+    PT_SCHEDULE(protothread_sched(&pt_sched));
+
 
     write_register(SGTHRS, 10);
 
