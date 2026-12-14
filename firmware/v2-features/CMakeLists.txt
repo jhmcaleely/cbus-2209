@@ -47,6 +47,8 @@ add_executable(cbus-2209
     stepper.h
     pt.c
     pt.h
+    cbus-2209.c
+    cbus-2209.h
     )
 
 pico_set_program_name(cbus-2209 "cbus-2209")

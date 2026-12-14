@@ -614,14 +614,14 @@ void setupCANRX(irq_handler_t handler) {
     irq_set_enabled(PIO1_IRQ_0, true) ;
 
     // Channel One (gets data from RX PIO machine)
-    dma_channel_config c1 = dma_channel_get_default_config(dma_chan_1);
+    dma_channel_config c1 = dma_channel_get_default_config(dma_chan_2);
     channel_config_set_transfer_data_size(&c1, DMA_SIZE_8);
     channel_config_set_read_increment(&c1, false);
     channel_config_set_write_increment(&c1, true);
     channel_config_set_dreq(&c1, DREQ_PIO1_RX0) ;
 
     dma_channel_configure(
-        dma_chan_1,                 // Channel to be configured
+        dma_chan_2,                 // Channel to be configured
         &c1,                        // The configuration we just created
         rx_packet_stuffed_pointer,  // write address (receive buffer)
         &pio_1->rxf[can_rx_sm],     // read address (receive PIO RX FIFO)
@@ -630,7 +630,7 @@ void setupCANRX(irq_handler_t handler) {
     );
   
     // Tell DMA to rasie IRQ line 0 when channel 1 finished a block
-    dma_channel_set_irq0_enabled(dma_chan_1, true);
+    dma_channel_set_irq0_enabled(dma_chan_2, true);
 
     // Configure the processor to run dma_handler() when DMA IRQ 0 is asserted
     irq_set_exclusive_handler(DMA_IRQ_0, dma_handler);
@@ -640,7 +640,7 @@ void setupCANRX(irq_handler_t handler) {
     pio_sm_set_enabled(pio_1, can_rx_sm, true) ;
 
     // Start the RX DMA channel
-    dma_start_channel_mask((1u << dma_chan_1)) ;
+    dma_start_channel_mask((1u << dma_chan_2)) ;
 
 }
 
@@ -662,15 +662,15 @@ static inline void resetTransmitter() {
 static inline void resetReceiver() {
     // Full message received, abort DMA channel 2
     // disable the channel on IRQ0
-    dma_channel_set_irq0_enabled(dma_chan_1, false);
+    dma_channel_set_irq0_enabled(dma_chan_2, false);
     // abort the channel
-    dma_channel_abort(dma_chan_1);
+    dma_channel_abort(dma_chan_2);
     // clear the spurious IRQ (if there was one)
-    dma_channel_acknowledge_irq0(dma_chan_1);
+    dma_channel_acknowledge_irq0(dma_chan_2);
     // re-enable the channel on IRQ0
-    dma_channel_set_irq0_enabled(dma_chan_1, true);
+    dma_channel_set_irq0_enabled(dma_chan_2, true);
     // Reset the DMA channel write address, and start the channel
-    dma_channel_set_write_addr(dma_chan_1, rx_packet_stuffed_pointer, true) ;
+    dma_channel_set_write_addr(dma_chan_2, rx_packet_stuffed_pointer, true) ;
 }
 
 // At end of receive ISR, clear interrupt to accept new packets

@@ -240,7 +240,8 @@ void step_pio_speed(size_t steps, size_t speed) {
     }
     printf("\n");
 #else
-    sem_acquire_blocking(&stepper_step_sem);
+    busy_wait_us(1000);
+//    sem_acquire_blocking(&stepper_step_sem);
 #endif
 }
 

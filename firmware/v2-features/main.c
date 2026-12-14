@@ -33,30 +33,6 @@ int main()
     PT_INIT(&pt_sched) ;
     PT_SCHEDULE(protothread_sched(&pt_sched));
 
-
-    write_register(SGTHRS, 10);
-
-    read_ioin();
-    read_chopconf();
-    read_drv_status();
-    read_otp_read();
-    
-    enable_motor();
-
-    home(170);
-
-    write_register(SGTHRS, 10);
-
-    sleep_ms(2000);
-
-    travel_mm(toward, 40);
-
-    sleep_ms(1000);
-
-    travel_mm(away, 20);
-
-    disable_motor();
-
     printf("done!\n");
 
 }

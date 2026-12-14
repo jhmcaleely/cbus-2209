@@ -20,6 +20,7 @@
 #include "can_driver.h"
 // Protothreads
 #include "pt_cornell_rp2040_v1_4.h"
+#include "cbus-2209.h"
 
 #include "stepper.h"
 
@@ -56,6 +57,7 @@ void rx_handler() {
     if (attemptPacketReceive()) {
         // Increment number of messages received
         number_received += 1 ;
+        motor_sequence();
     }
     // Count number of rejected packets
     else {
